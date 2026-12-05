@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { create, list, update, remove } from "../api/api-portfolio";
+import { create, list, update, remove } from "../lib/api-portfolio";
 
 function userSummary({ id, firstname, lastname, email }) {
   return { id, firstname, lastname, email };

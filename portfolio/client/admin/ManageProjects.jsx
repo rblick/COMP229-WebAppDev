@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { create, list, update, remove } from "../api/api-portfolio";
+import { create, list, update, remove } from "../lib/api-portfolio";
 
 export default function ManageProjects() {
   const [projects, setProjects] = useState(null);
