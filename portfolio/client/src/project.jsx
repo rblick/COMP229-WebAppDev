@@ -23,7 +23,6 @@ export default function Project() {
     <main>
       <h1>My Projects</h1>
 
-
       {error && <p role="alert">{error}</p>}
 
       {projects.map((project) => {
