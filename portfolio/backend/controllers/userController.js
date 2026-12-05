@@ -1,8 +1,43 @@
 const User = require("../models/user");
+const argon2 = require("argon2");
+const createError = require("http-errors");
+
+async function userFields(body, isNew = false) {
+    const fields = {};
+    for (const field of ["firstname", "lastname", "email"]) {
+        if (isNew || Object.hasOwn(body, field)) {
+            if (typeof body[field] !== "string" || !body[field].trim()) {
+                throw createError(400, "First name, last name, and email are required.");
+            }
+            fields[field] = body[field].trim();
+        }
+    }
+
+    if (fields.email) {
+        fields.email = fields.email.toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) {
+            throw createError(400, "Enter a valid email address.");
+        }
+    }
+
+    if (isNew || (Object.hasOwn(body, "password") && body.password !== "")) {
+        if (typeof body.password !== "string" || !body.password.trim()) {
+            throw createError(400, "Enter a password.");
+        }
+        fields.passwordHash = await argon2.hash(body.password);
+    }
+
+    return fields;
+}
+
+function userWriteError(err) {
+    return err.code === 11000 ? createError(409, "That email address is already in use.") : err;
+}
 
 exports.add = async (req, res, next) => {
     try {
-        const user = await User.create(req.body);
+        const fields = await userFields(req.body ?? {}, true);
+        const user = await User.create({ ...fields, created: new Date() });
 
         res.status(201).json({
             success: true,
@@ -17,7 +52,7 @@ exports.add = async (req, res, next) => {
             }
         });
     } catch (err) {
-        next(err);
+        next(userWriteError(err));
     }
 };
 
@@ -72,11 +107,18 @@ exports.getByID = async (req, res, next) => {
 
 exports.update = async (req, res, next) => {
     try {
-        const user = await User.findByIdAndUpdate(
-            req.params.id,
-            req.body,
-            { runValidators: true }
-        );
+        const fields = await userFields(req.body ?? {});
+        const update = { $set: { ...fields, updated: new Date() } };
+
+        if (fields.passwordHash) {
+            update.$unset = { password: "" };
+        }
+
+        const user = await User.findByIdAndUpdate(req.params.id, update, {
+            runValidators: true,
+            // The old password field is intentionally removed from legacy records.
+            strict: false
+        });
 
         if (!user) {
             return res.status(404).json({
@@ -90,7 +132,7 @@ exports.update = async (req, res, next) => {
             message: "user updated successfully."
         });
     } catch (err) {
-        next(err);
+        next(userWriteError(err));
     }
 };
 

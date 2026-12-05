@@ -1,7 +1,6 @@
-import React from "react";
 import { Link } from "react-router-dom";
 
-export default function Layout() {
+export default function Layout({ session, onSignout }) {
   return (
     <>
       <header>
@@ -15,7 +14,17 @@ export default function Layout() {
         <Link to="/service">Services</Link>
         <Link to="/references">References</Link>
         <Link to="/contact">Contact</Link>
-        <Link to="/admin">Admin Dashboard</Link>
+        {session ? (
+          <>
+            <Link to="/admin">Admin Dashboard</Link>
+            <button type="button" onClick={onSignout}>Sign out</button>
+          </>
+        ) : (
+          <>
+            <Link to="/signup">Sign up</Link>
+            <Link to="/signin">Sign in</Link>
+          </>
+        )}
       </nav>
       <br />
       <hr />

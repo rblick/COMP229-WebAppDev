@@ -1,53 +1,51 @@
-export async function list(resource, signal) {
-  const response = await fetch(`/api/${resource}`, { signal });
+import { getSession } from "./auth-helper.js";
+
+async function request(path, options, errorMessage) {
+  const response = await fetch(path, options);
   const result = await response.json();
-  const API_BASE = import.meta.env.VITE_API_URL || "";
 
   if (!response.ok || !result.success) {
-    throw new Error(result.message || "Could not load records.");
+    throw new Error(result.message || errorMessage);
   }
 
   return result.data;
 }
 
-export async function create(resource, record) {
-  const response = await fetch(`/api/${resource}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(record),
-  });
+function writeOptions(method, record, requiresAuth) {
+  const headers = {};
+  const token = requiresAuth ? getSession()?.token : null;
 
-  const result = await response.json();
-
-  if (!response.ok || !result.success) {
-    throw new Error(result.message || "Could not save the record.");
+  if (record !== undefined) {
+    headers["Content-Type"] = "application/json";
   }
 
-  return result.data;
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  return { method, headers, body: JSON.stringify(record) };
 }
 
-export async function update(resource, id, record) {
-  const response = await fetch(`/api/${resource}/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(record),
-  });
-
-  const result = await response.json();
-
-  if (!response.ok || !result.success) {
-    throw new Error(result.message || "Could not update the record.");
-  }
+export function list(resource, signal) {
+  return request(`/api/${resource}`, { signal }, "Could not load records.");
 }
 
-export async function remove(resource, id) {
-  const response = await fetch(`/api/${resource}/${id}`, {
-    method: "DELETE",
-  });
+export function create(resource, record) {
+  const options = writeOptions("POST", record, resource !== "users");
+  return request(`/api/${resource}`, options, "Could not save the record.");
+}
 
-  const result = await response.json();
+export function update(resource, id, record) {
+  const options = writeOptions("PUT", record, true);
+  return request(`/api/${resource}/${id}`, options, "Could not update the record.");
+}
 
-  if (!response.ok || !result.success) {
-    throw new Error(result.message || "Could not delete the record.");
-  }
+export function remove(resource, id) {
+  const options = writeOptions("DELETE", undefined, true);
+  return request(`/api/${resource}/${id}`, options, "Could not delete the record.");
+}
+
+export function signin(credentials) {
+  const options = writeOptions("POST", credentials, false);
+  return request("/api/auth/signin", options, "Could not sign in.");
 }
