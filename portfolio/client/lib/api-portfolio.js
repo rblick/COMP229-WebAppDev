@@ -1,7 +1,8 @@
 import { getSession } from "./auth-helper.js";
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
 async function request(path, options, errorMessage) {
-  const response = await fetch(path, options);
+  const response = await fetch(`${API_BASE}${path}`, options);
   const result = await response.json();
 
   if (!response.ok || !result.success) {
